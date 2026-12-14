@@ -225,8 +225,9 @@ export class DemographicsComponent implements OnInit {
         const _drive = (dem.drive == 1 ) ? true: false; 
         const _trans =(dem.public_transportation == 1) ? true: false; 
         const _wheelchair = (dem.wc == 2) ? false: true; 
+        const _walk = (dem.walking == 2) ? false: true; 
 
-        const goDemo = JSON.parse( "{\"car\":" +  _drive + ",\"item_selector\":\"stochastic\",\"mental\":true,\"physical\":true,\"respondent_id\": \"string\",\"sex\":" + "0" + ",\"transit\":" + _trans + ",\"wheelchair\":" +  _wheelchair + ",\"lang\":0}");
+        const goDemo = JSON.parse( "{\"car\":" +  _drive + ",\"item_selector\":\"stochastic\",\"mental\":true,\"physical\":true,\"respondent_id\": \"string\",\"sex\":" + "0" + ",\"transit\":" + _trans + ",\"wheelchair\":" +  _wheelchair +  ",\"walkingdevice\":" +  _walk + ",\"lang\":0}");
 
         if (this.user.assessments !== undefined) {
         if (this.user.assessments[0] !== undefined) {
