@@ -706,7 +706,8 @@ export class CatService {
 						const _drive = (user.demo?.drive == 1 ) ? true: false; 
 			      const _trans =(user.demo?.public_transportation == 1) ? true: false; 
 		        const _wheelchair = (user.demo?.wc == 2) ? false: true; 
-		        const goDemo = JSON.parse( "{\"car\":" +  _drive + ",\"item_selector\":\"stochastic\",\"mental\":true,\"physical\":true,\"respondent_id\": \"string\",\"sex\":" + "0" + ",\"transit\":" + _trans + ",\"wheelchair\":" +  _wheelchair + ",\"lang\":0}");
+		        const _walk = (user.demo?.walking == 2) ? false: true; 
+		        const goDemo = JSON.parse( "{\"car\":" +  _drive + ",\"item_selector\":\"stochastic\",\"mental\":true,\"physical\":true,\"respondent_id\": \"string\",\"sex\":" + "0" + ",\"transit\":" + _trans + ",\"wheelchair\":" +  _wheelchair + ",\"walkingdevice\":" +  _walk + ",\"lang\":0}");
 
            return this.goEngineService.createSession(goDemo).pipe(map(
               data => { 
@@ -723,7 +724,7 @@ export class CatService {
 					return of(this.goEngineService.getSession_key());
 				}
   }
-  
+
 	getNextItemGo(): Observable<Item|null> {
 
 				let user = this.store.getState().user;
