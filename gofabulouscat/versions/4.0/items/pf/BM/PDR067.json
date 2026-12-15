@@ -2,9 +2,6 @@
   "diff": {
     "excluded": {
       "wd": 2
-    },
-    "required": {
-      "car": 0
     }
   },
   "domain": "pf",

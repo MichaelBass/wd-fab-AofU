@@ -109,7 +109,7 @@ func (ch CatHandlerHelper) NextScaleItemIo(ctx context.Context, input nextScaleI
 	if !ok {
 		fmt.Printf("scorer.Running.Energy: %v\n", rehydrated.Energies)
 	}
-	kselector := irtcat.NewEntropySelector(1., 8)
+	kselector := irtcat.NewEntropySelector(1., 14)
 	item := kselector.NextItem(scorer)
 
 	if item == nil {
@@ -200,9 +200,13 @@ func (ch CatHandlerHelper) PostResponseIo(ctx context.Context, input postRespons
 			scorer.Running.Energy = rehydrated.Energies[domain][scale]
 			if ok {
 				log.Printf("Removing previous response for %s\n", itm.Name)
-				scorer.RemoveResponses([]string{itm.Name})
+				if err := scorer.RemoveResponses([]string{itm.Name}); err != nil {
+					log.Printf("err removing response for %s: %v\n", itm.Name, err)
+				}
 			}
-			scorer.AddResponses([]irtcat.Response{resp})
+			if err := scorer.AddResponses([]irtcat.Response{resp}); err != nil {
+				log.Printf("err adding response for %s: %v\n", itm.Name, err)
+			}
 			rehydrated.Energies[domain][scale] = scorer.Running.Energy
 		}
 	}
@@ -225,6 +229,8 @@ func (ch CatHandlerHelper) PostResponseIo(ctx context.Context, input postRespons
 	output.Session.Physical = rehydrated.Respondent.Physical
 	output.Session.Mental = rehydrated.Respondent.Mental
 	output.Session.Transit = rehydrated.Respondent.Transit
+	output.Session.WheelChair = rehydrated.Respondent.WheelChair
+	output.Session.WalkingDevice = rehydrated.Respondent.WalkingDevice
 
 	output.Scores = make(map[string]map[string]*ScoreSummary, 0)
 	sh := SessionHandler{

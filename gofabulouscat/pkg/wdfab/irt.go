@@ -38,6 +38,7 @@ func (m WdFabIrtModels) GetExclusionsForRespondent(r Respondent) []string {
 		INNER:
 			for _, itm := range model.GetItems() {
 				req := itm.Diff.Required
+				// enforce item requirements
 				if req != nil {
 					if !r.Car {
 						if _, ok := req["car"]; ok {
@@ -51,15 +52,25 @@ func (m WdFabIrtModels) GetExclusionsForRespondent(r Respondent) []string {
 							continue INNER
 						}
 					}
-					if r.WalkingDevice {
+					if !r.WalkingDevice {
 						if _, ok := req["wd"]; ok {
+							exclusions = append(exclusions, itm.Name)
+
+							continue INNER
+						}
+					}
+					if _, ok := req["wheelchair"]; ok {
+						if r.WalkingDevice {
+							// if item requires wheelchair but respondent uses walking device
 							exclusions = append(exclusions, itm.Name)
 							continue INNER
 						}
+
 					}
 
 				}
 				ex := itm.Diff.Excluded
+				// enforce item exclusions
 				if ex != nil {
 					if r.WalkingDevice {
 						if _, ok := ex["wd"]; ok {
@@ -69,10 +80,12 @@ func (m WdFabIrtModels) GetExclusionsForRespondent(r Respondent) []string {
 					}
 
 					if r.WheelChair {
+						// In wheelchair
 						if _, ok := ex["wc"]; ok {
 							exclusions = append(exclusions, itm.Name)
 							continue INNER
 						}
+						// Exclude if item involves walking device
 					}
 
 				}

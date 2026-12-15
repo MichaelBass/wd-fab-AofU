@@ -34,15 +34,16 @@ func NewSessionHandler(context context.Context, db *badger.DB, models wdfab.WdFa
 }
 
 type NewSessionInput struct {
-	Sex          wdfab.Sex      `json:"sex"`
-	Car          bool           `json:"car"`
-	WheelChair   bool           `json:"wheelchair"`
-	Physical     bool           `json:"physical"`
-	Mental       bool           `json:"mental"`
-	RespondentId string         `json:"respondent_id"`
-	Transit      bool           `json:"transit"`
-	Selector     string         `json:"item_selector" enum:"stochastic,greedy"`
-	Language     wdfab.Language `json:"lang"`
+	Sex           wdfab.Sex      `json:"sex"`
+	Car           bool           `json:"car"`
+	WheelChair    bool           `json:"wheelchair"`
+	WalkingDevice bool           `json:"walkingdevice"`
+	Physical      bool           `json:"physical"`
+	Mental        bool           `json:"mental"`
+	RespondentId  string         `json:"respondent_id"`
+	Transit       bool           `json:"transit"`
+	Selector      string         `json:"item_selector" enum:"stochastic,greedy"`
+	Language      wdfab.Language `json:"lang"`
 }
 
 type NewSessionOutput struct {
@@ -106,14 +107,15 @@ func (sh *SessionHandler) NewSessionHandlerIo(ctx context.Context, input NewSess
 	}
 
 	respondent := wdfab.Respondent{
-		Car:        input.Car,
-		WheelChair: input.WheelChair,
-		Id:         input.RespondentId,
-		Sex:        input.Sex,
-		Physical:   input.Physical,
-		Mental:     input.Mental,
-		Transit:    input.Transit,
-		Language:   input.Language,
+		Car:           input.Car,
+		WheelChair:    input.WheelChair,
+		WalkingDevice: input.WalkingDevice,
+		Id:            input.RespondentId,
+		Sex:           input.Sex,
+		Physical:      input.Physical,
+		Mental:        input.Mental,
+		Transit:       input.Transit,
+		Language:      input.Language,
 	}
 	state := wdfab.SessionState{
 		SessionId:  output.Sid,
@@ -195,6 +197,7 @@ type SessionSummary struct {
 	Mental         bool           `json:"mental"`
 	Car            bool           `json:"car"`
 	WheelChair     bool           `json:"wheelchair"`
+	WalkingDevice  bool           `json:"walkingdevice"`
 	Transit        bool           `json:"transit"`
 }
 
@@ -233,16 +236,24 @@ func (sh SessionHandler) NewScoreSummary(bs *irtcat.BayesianScore, scale string,
 	}
 
 	correctedMean := correct(rawMean)
-	bias := correctedMean - rawMean
+	// Bias is measured relative to FULL administration so it reflects only the
+	// uncertainty from unanswered items and vanishes once every item on the
+	// scale has been administered. (correctedMean - rawMean would instead retain
+	// the model's residual correction at full administration, spuriously
+	// inflating the reported SD.)
+	var bias float64
+	if bcm != nil {
+		bias = bcm.IncompletenessBias(rawMean, administered)
+	}
 	out := &ScoreSummary{
-		Mean:    correct(rawMean),
+		Mean:    correctedMean,
 		RawMean: rawMean,
 		RawStd:  bs.Std(),
 	}
 
 	out.Std = math.Sqrt(out.RawStd*out.RawStd + bias*bias)
 
-	out.AdjustedMean = 50 + (correct(rawMean)-s.Loc)/s.Scale*10
+	out.AdjustedMean = 50 + (correctedMean-s.Loc)/s.Scale*10
 
 	out.AdjustedStd = math.Sqrt(out.RawStd*out.RawStd+bias*bias) / s.Scale * 10
 
@@ -282,6 +293,8 @@ func (sh SessionHandler) GetSessionSummaryIo(ctx context.Context, input getSessi
 	output.Session.Car = rehydrated.Respondent.Car
 	output.Session.Physical = rehydrated.Respondent.Physical
 	output.Session.Mental = rehydrated.Respondent.Mental
+	output.Session.WheelChair = rehydrated.Respondent.WheelChair
+	output.Session.WalkingDevice = rehydrated.Respondent.WalkingDevice
 	output.Session.Transit = rehydrated.Respondent.Transit
 
 	output.Scores = make(map[string]map[string]*ScoreSummary, 0)

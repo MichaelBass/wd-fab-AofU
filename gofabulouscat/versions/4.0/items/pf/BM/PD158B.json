@@ -1,7 +1,10 @@
 {
   "diff": {
-    "excluded": {
+    "required": {
       "wd": 2
+    },
+    "excluded": {
+      "wc": 2
     }
   },
   "domain": "pf",

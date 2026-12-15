@@ -7,7 +7,7 @@ import (
 )
 
 func RespondWithError(w http.ResponseWriter, code int, message string) {
-	respondWithJSON(w, code, map[string]string{"error": message})
+	_ = respondWithJSON(w, code, map[string]string{"error": message})
 }
 
 func respondWithJSON(w http.ResponseWriter, code int, payload any) error {
@@ -18,7 +18,9 @@ func respondWithJSON(w http.ResponseWriter, code int, payload any) error {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	w.Write(response)
+	if _, err := w.Write(response); err != nil {
+		return err
+	}
 	return nil
 }
 

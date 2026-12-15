@@ -1,6 +1,6 @@
 {
   "diff": {
-    "excluded": {
+    "required": {
       "wd": 2
     }
   },

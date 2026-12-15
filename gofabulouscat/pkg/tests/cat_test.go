@@ -23,7 +23,7 @@ func Test_grm(t *testing.T) {
 		scorers[label] = irtcat.NewBayesianScorer(ndvek.Linspace(-10, 10, 400), irtcat.DefaultAbilityPrior, *m, nil)
 		energies["bh"][label] = scorers[label].Running.Energy
 	}
-	kselector := irtcat.NewEntropySelector(1., 8)
+	kselector := irtcat.NewEntropySelector(1., 14)
 	item := kselector.NextItem(scorers["CC"])
 	fmt.Printf("item: %v\n", item)
 }
@@ -41,11 +41,12 @@ func Test_exclusions(t *testing.T) {
 		energies["bh"][label] = scorers[label].Running.Energy
 	}
 	respondent := wdfab.Respondent{
-		Car:        false,
-		Transit:    true,
-		WheelChair: false,
-		Physical:   true,
-		Mental:     true,
+		Car:           false,
+		Transit:       true,
+		WheelChair:    false,
+		Physical:      true,
+		Mental:        true,
+		WalkingDevice: false,
 	}
 	exclusions := instrument.GetExclusionsForRespondent(respondent)
 	fmt.Printf("exclusions: %v\n", exclusions)
