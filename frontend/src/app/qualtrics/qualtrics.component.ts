@@ -13,6 +13,8 @@ import { AppStore } from '../app.store';
 import { AppState } from '../app.state';
 import * as CounterActions from '../counter.actions';
 
+import { AppComponent } from '../app.component';
+
 @Component({
   imports:[CommonModule],
   selector: 'app-qualtrics',
@@ -30,7 +32,7 @@ export class QualtricsComponent implements OnInit {
   message!: string;
   _params: Array<KVObject> = [];
 
-  constructor(@Inject(AppStore) private store: Store<AppState>, private mongodbService: MongoDbService, private router: Router, private route: ActivatedRoute) {}
+  constructor(@Inject(AppStore) private store: Store<AppState>, private mongodbService: MongoDbService, private router: Router, private route: ActivatedRoute, private app: AppComponent) {}
 
   ngOnInit() {
     this.route.queryParamMap.subscribe(
@@ -39,6 +41,7 @@ export class QualtricsComponent implements OnInit {
           let _locale: string = params.get('locale')!;
           this.mongodbService.setLocale( _locale).subscribe(
           data => { 
+          this.app.title = this.mongodbService.getLocaleValue("Work Disability Functional Assessment Battery");
           this.start();
           }
           ); 
