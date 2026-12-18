@@ -32,6 +32,7 @@ type Respondent struct {
 	Physical      bool     `json:"physical"`
 	Mental        bool     `json:"mental"`
 	WheelChair    bool     `json:"wheelchair"`
+	NeverWalks    bool     `json:"neverwalks"`
 	WalkingDevice bool     `json:"walkingdevice"`
 	Transit       bool     `json:"transit"`
 	Language      Language `json:"lang"`

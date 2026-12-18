@@ -37,6 +37,14 @@ func (m WdFabIrtModels) GetExclusionsForRespondent(r Respondent) []string {
 		for _, model := range m.Physical {
 		INNER:
 			for _, itm := range model.GetItems() {
+				// Never walking is independent of wheelchair or walking-aid use.
+				// Keep this rule separate from the legacy wc and wd tags.
+				if r.NeverWalks {
+					if _, ok := itm.Diff.Excluded["nw"]; ok {
+						exclusions = append(exclusions, itm.Name)
+						continue INNER
+					}
+				}
 				req := itm.Diff.Required
 				// enforce item requirements
 				if req != nil {
@@ -46,11 +54,11 @@ func (m WdFabIrtModels) GetExclusionsForRespondent(r Respondent) []string {
 							continue INNER
 						}
 					}
-					if !r.WheelChair {
-						if _, ok := req["wheelchair"]; ok {
-							exclusions = append(exclusions, itm.Name)
-							continue INNER
-						}
+					_, requiresWC := req["wc"]
+					_, requiresWheelchair := req["wheelchair"]
+					if !r.WheelChair && (requiresWC || requiresWheelchair) {
+						exclusions = append(exclusions, itm.Name)
+						continue INNER
 					}
 					if !r.WalkingDevice {
 						if _, ok := req["wd"]; ok {
@@ -59,15 +67,6 @@ func (m WdFabIrtModels) GetExclusionsForRespondent(r Respondent) []string {
 							continue INNER
 						}
 					}
-					if _, ok := req["wheelchair"]; ok {
-						if r.WalkingDevice {
-							// if item requires wheelchair but respondent uses walking device
-							exclusions = append(exclusions, itm.Name)
-							continue INNER
-						}
-
-					}
-
 				}
 				ex := itm.Diff.Excluded
 				// enforce item exclusions

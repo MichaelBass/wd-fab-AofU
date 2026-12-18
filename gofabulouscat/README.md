@@ -4,20 +4,39 @@ To start the serverrun `go run main.go server`. These commands start the microse
 
 After starting the server, to view the API documentation go to http://localhost:3001/docs
 
+Pass `neverwalks: true` when the wheelchair screener answer is "All the time;
+I never walk". Keep `wheelchair` (wheelchair use) and `walkingdevice` (walking-aid
+use) separate. `neverwalks` excludes items tagged with `diff.excluded.nw`, even
+when `walkingdevice` is false. An omitted `neverwalks` defaults to false. The
+field is stored with the respondent and returned in both session summaries and
+response summaries. Exclusions are computed when the session is created, so the
+caller must send the screener value in `POST /` for each new session.
+
+The 4.0 bank marks all 21 explicit walking/running questions with `nw`, including
+the walking-aid forms. Wheelchair and walking-aid use can both be true without
+implying that the respondent never walks. Standing, crawling, and ladder items
+such as PD456, PDR016, and PD462 remain separate content decisions.
+
+Only configured scales are loaded. The leftover WC directory is not configured
+in 4.0 and is not administered. The retained 4.0 WC items require wheelchair use
+if that bank is explicitly configured. General transfer, carrying, grocery-cart, and
+fare-card questions no longer have the unrelated mobility or car requirements
+identified in the question/rule review.
+
 # Example workflow
 
 To create a new CAT session one needs to pass in respondent and session settings. See the following example:
 
 ```
 curl -H 'Content-Type: application/json' \
-    -d '{"car": true, "physical":true, "mental":true, "respondent_id": "some string here", "sex": 0, "wheelchair":true}' \
+    -d '{"car": true, "physical":true, "mental":true, "respondent_id": "some string here", "sex": 0, "wheelchair":true, "neverwalks":true, "walkingdevice":false}' \
     -X POST localhost:3001
 ```
 
 As output you'll get the session information
 
 ```
-{"session_id":"wdfab:dce41a4a-7df0-4070-b6ce-8bf3b795cde6","start_time":"2024-12-20T16:46:06.015495-05:00","expiration_time":"2024-12-21T16:46:06.015495-05:00"}
+{"session_id":"wdfab:dce41a4a-7df0-4070-b6ce-8bf3b795cde6","start_time":"2024-12-20T16:46:06.015495-05:00","expiration_time":"2024-12-21T16:46:06.015495-05:00","lang":0}
 
 ```
 
@@ -33,7 +52,7 @@ or capture it straight from the create call with `jq`:
 
 ```
 sid=$(curl -s -H 'Content-Type: application/json' \
-    -d '{"car": true, "physical":true, "mental":true, "respondent_id": "some string here", "sex": 0, "wheelchair":true}' \
+    -d '{"car": true, "physical":true, "mental":true, "respondent_id": "some string here", "sex": 0, "wheelchair":true, "neverwalks":true, "walkingdevice":false}' \
     -X POST localhost:3001 | jq -r .session_id)
 echo "$sid"   # wdfab:dce41a4a-7df0-4070-b6ce-8bf3b795cde6
 ```
@@ -49,12 +68,14 @@ You can get the list of sessions from the GET method by calling `http://localhos
     {
       "session_id": "wdfab:2f1c48c0-c249-41a2-bba3-7c6a39fb9393",
       "start_time": "0001-01-01T00:00:00Z",
-      "expiration_time": "2024-12-21T16:46:06.015495-05:00"
+      "expiration_time": "2024-12-21T16:46:06.015495-05:00",
+      "exclusions": []
     },
     {
       "session_id": "wdfab:71d16db1-7852-40df-b5fe-dbc4aefa3542",
       "start_time": "0001-01-01T00:00:00Z",
-      "expiration_time": "2024-12-21T15:50:41.04796-05:00"
+      "expiration_time": "2024-12-21T15:50:41.04796-05:00",
+      "exclusions": []
     }
   ]
 }
@@ -100,7 +121,7 @@ An example output from this endpoint is as follows:
       "value": 8
     }
   },
-  "version": 3.15,
+  "version": 4,
   "scale": "CC",
   "domain": "bh"
 }
@@ -112,7 +133,7 @@ To record the response to this item, one needs to post to the http://localhost:3
 {
   "domain": "bh",
   "scale": "CC",
-  "value": 4 // for example
+  "value": 4,
   "item_name": "CC099"
 }
 ```
@@ -140,48 +161,82 @@ At any point one may GET http://localhost:3001/{session_id} to check the status 
 curl -s "http://localhost:3001/$sid"
 ```
 
-here is an example response 
+Here is an illustrative mental-only session summary. Both session and response
+summaries include `wheelchair`, `neverwalks`, and `walkingdevice`; all decile
+arrays currently serialize as `null`. Numeric values below are illustrative.
 
-```
+```json
 {
   "session": {
     "session_id": "wdfab:a27d7ec6-19ae-47ca-b743-a7b952cd7653",
-    "start_time": "0001-01-01T00:00:00Z",
-    "expiration_time": "2025-01-04T17:58:16.02507-05:00",
+    "start_time": "2026-08-13T10:14:02.115-04:00",
+    "expiration_time": "2026-08-14T10:14:02.115-04:00",
     "responses": {
-      "CC099": 4
+      "CC099": 4,
+      "CC038": 2,
+      "II094": 5
     },
     "physical": false,
     "mental": true,
     "car": true,
-    "wheelchair": false
+    "wheelchair": false,
+    "transit": false,
+    "neverwalks": false,
+    "walkingdevice": false
   },
   "scores": {
     "bh": {
       "CC": {
-        "mean": -0.812325187583158,
-        "std": 0.460755687882498,
-        "deciles": [-1.41144695278492, -1.2070040968496, -1.06542932086652, -0.947083076866687, -0.837342147661204, -0.727765405598971, -0.609138513348474, -0.467922855456937, -0.263409416269002]
+        "mean": -0.812325,
+        "std": 0.460756,
+        "raw_mean": -0.79811,
+        "raw_std": 0.451203,
+        "adjusted_mean": 41.876748,
+        "adjusted_std": 4.607557,
+        "adjusted_raw_mean": 42.0189,
+        "adjusted_raw_std": 4.51203,
+        "deciles": null,
+        "adjusted_deciles": null,
+        "adjusted_raw_deciles": null
       },
       "ME": {
-        "mean": 1.03042574473022e-15,
-        "std": 5.39561869585912,
-        "deciles": [-7.53131356368937, -5.4183731792652, -3.52372352617556, -1.74783639365988, -0.0250626566416027, 1.69771108037667, 3.47359821289235, 5.36824786598199, 7.48118825040616]
+        "mean": 0.0,
+        "std": 2.5,
+        "raw_mean": 0.0,
+        "raw_std": 2.5,
+        "adjusted_mean": 50.0,
+        "adjusted_std": 25.0,
+        "adjusted_raw_mean": 50.0,
+        "adjusted_raw_std": 25.0,
+        "deciles": null,
+        "adjusted_deciles": null,
+        "adjusted_raw_deciles": null
       },
       "RS": {
-        "mean": 1.03042574473022e-15,
-        "std": 5.39561869585912,
-        "deciles": [-7.53131356368937, -5.4183731792652, -3.52372352617556, -1.74783639365988, -0.0250626566416027, 1.69771108037667, 3.47359821289235, 5.36824786598199, 7.48118825040616]
+        "mean": 0.0,
+        "std": 2.5,
+        "raw_mean": 0.0,
+        "raw_std": 2.5,
+        "adjusted_mean": 50.0,
+        "adjusted_std": 25.0,
+        "adjusted_raw_mean": 50.0,
+        "adjusted_raw_std": 25.0,
+        "deciles": null,
+        "adjusted_deciles": null,
+        "adjusted_raw_deciles": null
       },
       "SR": {
-        "mean": 1.03042574473022e-15,
-        "std": 5.39561869585912,
-        "deciles": [-7.53131356368937, -5.4183731792652, -3.52372352617556, -1.74783639365988, -0.0250626566416027, 1.69771108037667, 3.47359821289235, 5.36824786598199, 7.48118825040616]
-      },
-      "UNSCORED_BH": {
-        "mean": 1.03042574473022e-15,
-        "std": 5.39561869585912,
-        "deciles": [-7.53131356368937, -5.4183731792652, -3.52372352617556, -1.74783639365988, -0.0250626566416027, 1.69771108037667, 3.47359821289235, 5.36824786598199, 7.48118825040616]
+        "mean": 0.0,
+        "std": 2.5,
+        "raw_mean": 0.0,
+        "raw_std": 2.5,
+        "adjusted_mean": 50.0,
+        "adjusted_std": 25.0,
+        "adjusted_raw_mean": 50.0,
+        "adjusted_raw_std": 25.0,
+        "deciles": null,
+        "adjusted_deciles": null,
+        "adjusted_raw_deciles": null
       }
     }
   }

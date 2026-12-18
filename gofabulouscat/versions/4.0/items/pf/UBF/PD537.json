@@ -1,9 +1,5 @@
 {
-  "diff": {
-    "required": {
-      "car": 0
-    }
-  },
+  "diff": {},
   "domain": "pf",
   "item": "PD537",
   "question": "Are you able to carry a full large (check-in size) suitcase for 30 feet? Hint: A full large suitcase weighs 40-50 pounds/18-23 kg.",

@@ -2,7 +2,8 @@
   "diff": {
     "excluded": {
       "race": "W",
-      "wd": 2
+      "wd": 2,
+      "nw": true
     }
   },
   "domain": "pf",

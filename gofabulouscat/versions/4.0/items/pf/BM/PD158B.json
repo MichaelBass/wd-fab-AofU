@@ -4,7 +4,7 @@
       "wd": 2
     },
     "excluded": {
-      "wc": 2
+      "nw": true
     }
   },
   "domain": "pf",

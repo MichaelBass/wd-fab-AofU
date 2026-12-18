@@ -1,7 +1,8 @@
 {
   "diff": {
     "excluded": {
-      "wd": 2
+      "wd": 2,
+      "nw": true
     },
     "required": {
       "gender": "M"

@@ -37,6 +37,7 @@ type NewSessionInput struct {
 	Sex           wdfab.Sex      `json:"sex"`
 	Car           bool           `json:"car"`
 	WheelChair    bool           `json:"wheelchair"`
+	NeverWalks    bool           `json:"neverwalks" description:"True only when the respondent never walks (wheelchair screener: All the time; I never walk)"`
 	WalkingDevice bool           `json:"walkingdevice"`
 	Physical      bool           `json:"physical"`
 	Mental        bool           `json:"mental"`
@@ -109,6 +110,7 @@ func (sh *SessionHandler) NewSessionHandlerIo(ctx context.Context, input NewSess
 	respondent := wdfab.Respondent{
 		Car:           input.Car,
 		WheelChair:    input.WheelChair,
+		NeverWalks:    input.NeverWalks,
 		WalkingDevice: input.WalkingDevice,
 		Id:            input.RespondentId,
 		Sex:           input.Sex,
@@ -197,6 +199,7 @@ type SessionSummary struct {
 	Mental         bool           `json:"mental"`
 	Car            bool           `json:"car"`
 	WheelChair     bool           `json:"wheelchair"`
+	NeverWalks     bool           `json:"neverwalks"`
 	WalkingDevice  bool           `json:"walkingdevice"`
 	Transit        bool           `json:"transit"`
 }
@@ -294,6 +297,7 @@ func (sh SessionHandler) GetSessionSummaryIo(ctx context.Context, input getSessi
 	output.Session.Physical = rehydrated.Respondent.Physical
 	output.Session.Mental = rehydrated.Respondent.Mental
 	output.Session.WheelChair = rehydrated.Respondent.WheelChair
+	output.Session.NeverWalks = rehydrated.Respondent.NeverWalks
 	output.Session.WalkingDevice = rehydrated.Respondent.WalkingDevice
 	output.Session.Transit = rehydrated.Respondent.Transit
 

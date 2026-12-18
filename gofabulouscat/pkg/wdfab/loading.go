@@ -129,68 +129,41 @@ func LoadDomains(conf *conf.Config) map[string]Domain {
 	return domains
 }
 
-func LoadItems(conf *conf.Config) map[string](map[string][]*irtcat.Item) {
-	// LoadBehavioral
-	cached, err := fs.ReadDir(versions.FactorizedWdFab, conf.Cat.InstrumentVersion+"/items/bh")
+func LoadItems(conf *conf.Config) map[string]map[string][]*irtcat.Item {
+	items, err := loadItems(versions.FactorizedWdFab, conf.Cat.InstrumentVersion, LoadScales(conf))
 	check(err)
-
-	bhitems := make(map[string][]*irtcat.Item, 0)
-	var scalenames []string
-	for _, file := range cached {
-		if file.IsDir() {
-			scalenames = append(scalenames, file.Name())
-		}
-	}
-	for _, scale := range scalenames {
-		cached, err := fs.ReadDir(versions.FactorizedWdFab, conf.Cat.InstrumentVersion+"/items/bh/"+scale)
-		check(err)
-
-		for _, fn := range cached {
-			d, err := fs.ReadFile(versions.FactorizedWdFab, conf.Cat.InstrumentVersion+"/items/bh/"+scale+"/"+fn.Name())
-			check(err)
-
-			newItem := irtcat.LoadItemS(d, []int{1, 2, 3, 4, 5})
-			if newItem != nil {
-				bhitems[scale] = append(bhitems[scale], newItem)
-			}
-
-		}
-	}
-
-	// LoadPhysical
-	cached, err = fs.ReadDir(versions.FactorizedWdFab, conf.Cat.InstrumentVersion+"/items/pf")
-	check(err)
-	pfitems := make(map[string][]*irtcat.Item, 0)
-
-	var pfscales []string
-	for _, file := range cached {
-		if file.IsDir() {
-			pfscales = append(pfscales, file.Name())
-		}
-	}
-
-	for _, scale := range pfscales {
-		cached, err := fs.ReadDir(versions.FactorizedWdFab, conf.Cat.InstrumentVersion+"/items/pf/"+scale)
-		check(err)
-
-		for _, fn := range cached {
-			d, err := fs.ReadFile(versions.FactorizedWdFab, conf.Cat.InstrumentVersion+"/items/pf/"+scale+"/"+fn.Name())
-			check(err)
-
-			newItem := irtcat.LoadItemS(d, []int{1, 2, 3, 4, 5})
-			if newItem != nil {
-				pfitems[scale] = append(pfitems[scale], newItem)
-			}
-
-		}
-	}
-
-	items := map[string](map[string][]*irtcat.Item){
-		"pf": pfitems,
-		"bh": bhitems,
-	}
-
 	return items
+}
+
+// loadItems reads only configured scales. Leftover item directories must not
+// create unconfigured models with a zero-value scale or expose retired sections.
+func loadItems(data fs.FS, version string, scales map[string]map[string]irtcat.Scale) (map[string]map[string][]*irtcat.Item, error) {
+	items := map[string]map[string][]*irtcat.Item{
+		"pf": {},
+		"bh": {},
+	}
+	for domain, byScale := range items {
+		for scale := range scales[domain] {
+			dir := path.Join(version, "items", domain, scale)
+			files, err := fs.ReadDir(data, dir)
+			if err != nil {
+				return nil, fmt.Errorf("read items for %s/%s: %w", domain, scale, err)
+			}
+			for _, file := range files {
+				if file.IsDir() || path.Ext(file.Name()) != ".json" {
+					continue
+				}
+				raw, err := fs.ReadFile(data, path.Join(dir, file.Name()))
+				if err != nil {
+					return nil, fmt.Errorf("read item %s/%s: %w", dir, file.Name(), err)
+				}
+				if item := irtcat.LoadItemS(raw, []int{1, 2, 3, 4, 5}); item != nil {
+					byScale[scale] = append(byScale[scale], item)
+				}
+			}
+		}
+	}
+	return items, nil
 }
 
 // LoadBCMs parses and validates 4.0/bcm/<SCALE>/bcm_<SCALE>_conditional.json
@@ -226,8 +199,9 @@ func LoadBCMs(conf *conf.Config) (BcmStore, error) {
 }
 
 func Load(conf *conf.Config) WdFabIrtModels {
-	items := LoadItems(conf)
 	scales := LoadScales(conf)
+	items, err := loadItems(versions.FactorizedWdFab, conf.Cat.InstrumentVersion, scales)
+	check(err)
 	domains := LoadDomains(conf)
 	bcm, _ := LoadBCMs(conf)
 

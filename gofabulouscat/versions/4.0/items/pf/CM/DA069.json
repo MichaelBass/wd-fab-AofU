@@ -1,7 +1,6 @@
 {
   "diff": {
     "required": {
-      "car": 0,
       "pt": 0
     }
   },

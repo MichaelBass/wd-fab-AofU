@@ -1,9 +1,5 @@
 {
-  "diff": {
-    "required": {
-      "car": 0
-    }
-  },
+  "diff": {},
   "domain": "pf",
   "item": "PD548",
   "question": "Are you able to carry a full small (carry-on size) suitcase for 30 feet? Hint: A full carry-on suitcase weighs 20 pounds/8 kg.",

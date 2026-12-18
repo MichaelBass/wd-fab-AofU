@@ -230,6 +230,7 @@ func (ch CatHandlerHelper) PostResponseIo(ctx context.Context, input postRespons
 	output.Session.Mental = rehydrated.Respondent.Mental
 	output.Session.Transit = rehydrated.Respondent.Transit
 	output.Session.WheelChair = rehydrated.Respondent.WheelChair
+	output.Session.NeverWalks = rehydrated.Respondent.NeverWalks
 	output.Session.WalkingDevice = rehydrated.Respondent.WalkingDevice
 
 	output.Scores = make(map[string]map[string]*ScoreSummary, 0)
